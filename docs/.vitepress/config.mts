@@ -26,9 +26,9 @@ export default withMermaid({
     },
     nav: [
       { text: 'Arquitetura', link: '/00-arquitetura' },
+      { text: 'Angular PWA & Liquid Glass', link: '/21-spec-deterministica-angular-pwa' },
       { text: 'Funções & Libs', link: '/referencia/funcoes-e-libs' },
       { text: 'Streaming & TUTK', link: '/09-streaming-transcode-e-ios-mse' },
-      { text: 'CI/CD & IA', link: '/17-cicd-github-actions-arquitetura' },
       { text: 'PRDs & TDD', link: '/prds/00-ROADMAP-E-ARQUITETURA-DE-FLUXOS' },
     ],
     sidebar: [
@@ -39,6 +39,15 @@ export default withMermaid({
           { text: '01 · ADRs (001 a 014)', link: '/01-adrs' },
           { text: '03 · Contratos de API (.NET 9)', link: '/03-api-contracts' },
           { text: '15 · Domain Model v4 (Security Hub)', link: '/15-domain-model-v4-security-hub-auth-media' },
+        ],
+      },
+      {
+        text: 'Angular PWA · Liquid Glass & Evals',
+        items: [
+          { text: '19 · Domain Model (Angular PWA)', link: '/19-domain-model-angular-pwa' },
+          { text: '20 · Design System & Liquid Glass', link: '/20-design-system-liquid-glass' },
+          { text: '21 · Spec Determinística (E0 → E5)', link: '/21-spec-deterministica-angular-pwa' },
+          { text: '22 · Evals & Validação por Etapa', link: '/22-evals-validacao-por-etapa' },
         ],
       },
       {
