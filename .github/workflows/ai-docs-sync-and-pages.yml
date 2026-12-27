@@ -1,0 +1,79 @@
+name: AI Docs Update (Amazon Bedrock) & GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  repository_dispatch:
+    types: [sync-argos-docs]
+  workflow_dispatch:
+    inputs:
+      run_ai_refresh:
+        description: "Executar atualização de resumo técnico via Amazon Bedrock"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  ai-docs-refresh:
+    name: Refresh Docs via Amazon Bedrock
+    runs-on: ubuntu-latest
+    if: github.event_name != 'workflow_dispatch' || inputs.run_ai_refresh == true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Run Amazon Bedrock documentation updater (when AWS credentials are set)
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: ${{ vars.AWS_REGION || 'us-east-2' }}
+          BEDROCK_MODEL_ID: ${{ vars.BEDROCK_MODEL_ID || 'us.amazon.nova-pro-v1:0' }}
+        run: |
+          if [ -n "$AWS_ACCESS_KEY_ID" ]; then
+            pip install --quiet boto3
+            python3 scripts/ai_update_docs.py
+          else
+            echo "AWS_ACCESS_KEY_ID secret not set — skipping Bedrock refresh and proceeding to Pages build."
+          fi
+      - name: Commit updated AI architecture digest if changed
+        run: |
+          if [ -n "$(git status --porcelain docs/referencia/ai-architecture-digest.md)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add docs/referencia/ai-architecture-digest.md
+            git commit -m "docs(bedrock): auto-update architecture digest [skip ci]"
+            git push origin main
+          fi
+
+  build-and-deploy-pages:
+    name: Build VitePress & Deploy GitHub Pages
+    needs: [ai-docs-refresh]
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run docs:build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs/.vitepress/dist
+      - id: deployment
+        uses: actions/deploy-pages@v4
